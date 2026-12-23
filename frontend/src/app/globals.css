@@ -1,17 +1,73 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
+@theme {
+  --color-navy: #101a3a;
+  --color-navy-800: #17244d;
+  --color-navy-900: #0b1230;
+  --color-brand: #5935f5;
+  --color-brand-600: #4b28db;
+  --color-brand-100: #e9e3ff;
+  --color-brand-50: #f4f1ff;
+  --color-cyan: #22c7e8;
+  --color-canvas: #f5f7fc;
+  --color-ink: #101a3a;
+  --color-muted: #5b6482;
+  --color-line: #e3e7f3;
+  --color-success: #12a05c;
+  --color-warn: #e8890c;
+  --color-danger: #d92d20;
+
+  --radius-card: 1rem;
+  --shadow-card: 0 1px 2px rgb(16 26 58 / 0.04), 0 8px 24px rgb(16 26 58 / 0.06);
+  --shadow-float: 0 12px 40px rgb(89 53 245 / 0.18);
+}
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-canvas font-sans text-ink antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid #5935f5;
+  outline-offset: 2px;
+}
+
+.bg-brand-gradient {
+  background-image: linear-gradient(135deg, #7a5cff 0%, #5935f5 55%, #4a27d8 100%);
+}
+
+.text-brand-gradient {
+  background-image: linear-gradient(90deg, #5935f5, #2f6bff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero-bg {
+  background:
+    radial-gradient(55% 45% at 85% 0%, #e4dcff 0%, transparent 70%),
+    radial-gradient(40% 40% at 0% 25%, #d9f3fa 0%, transparent 70%),
+    #f5f7fc;
+}
+
+.auth-panel {
+  background:
+    radial-gradient(60% 40% at 20% 100%, rgb(89 53 245 / 0.55), transparent 70%),
+    radial-gradient(40% 30% at 90% 70%, rgb(34 199 232 / 0.25), transparent 70%),
+    linear-gradient(165deg, #0b1230 0%, #101a3a 55%, #1a1a66 100%);
+}
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #0a0a0a;

@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowRight, Mail } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { describeError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { Banner, TextField, primaryButton } from "@/components/ui";
+import { Banner, PasswordField, TextField, primaryButton } from "@/components/ui";
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -34,19 +35,41 @@ export default function LoginPage() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
-      <h2 className="text-lg font-medium">Sign in</h2>
+    <form onSubmit={onSubmit} className="space-y-5">
+      <div className="text-center">
+        <h1 className="text-3xl font-semibold tracking-tight">Welcome back</h1>
+        <p className="mt-2 text-sm text-muted">Sign in to your TradeProof account</p>
+      </div>
       {message && <Banner kind="error">{message}</Banner>}
-      <TextField label="Email" type="email" autoComplete="email" required
-        value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email?.[0]} />
-      <TextField label="Password" type="password" autoComplete="current-password" required
-        value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password?.[0]} />
+      <TextField
+        label="Email address"
+        type="email"
+        icon={Mail}
+        autoComplete="email"
+        placeholder="you@example.com"
+        required
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        error={errors.email?.[0]}
+      />
+      <PasswordField
+        label="Password"
+        autoComplete="current-password"
+        placeholder="Your password"
+        required
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        error={errors.password?.[0]}
+      />
       <button type="submit" disabled={busy} className={primaryButton}>
         {busy ? "Signing in..." : "Sign in"}
+        {!busy && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
       </button>
-      <p className="text-center text-sm text-gray-600">
+      <p className="text-center text-sm text-muted">
         No account yet?{" "}
-        <Link href="/register" className="text-blue-700 underline">Create one</Link>
+        <Link href="/register" className="font-semibold text-brand hover:underline">
+          Create one
+        </Link>
       </p>
     </form>
   );

@@ -26,6 +26,8 @@ class RegisterRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
+            'timezone' => ['sometimes', 'required', 'timezone:all'],
+            'display_currency' => ['sometimes', 'required', 'string', 'regex:/^[A-Z]{3}$/'],
         ];
     }
 }

@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -20,11 +21,20 @@ export type User = {
   created_at: string;
 };
 
+export type RegisterInput = {
+  name: string;
+  email: string;
+  password: string;
+  passwordConfirmation: string;
+  timezone: string;
+  displayCurrency: string;
+};
+
 type AuthState = {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string, confirmation: string) => Promise<void>;
+  register: (input: RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
   setUser: (user: User) => void;
 };
@@ -43,20 +53,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
-    const res = await api<{ data: User }>("/login", { method: "POST", body: { email, password } });
+    const res = await api<{ data: User }>("/login", {
+      method: "POST",
+      body: { email, password },
+    });
     setUser(res.data);
   }, []);
 
-  const register = useCallback(
-    async (name: string, email: string, password: string, confirmation: string) => {
-      const res = await api<{ data: User }>("/register", {
-        method: "POST",
-        body: { name, email, password, password_confirmation: confirmation },
-      });
-      setUser(res.data);
-    },
-    [],
-  );
+  const register = useCallback(async (input: RegisterInput) => {
+    const res = await api<{ data: User }>("/register", {
+      method: "POST",
+      body: {
+        name: input.name,
+        email: input.email,
+        password: input.password,
+        password_confirmation: input.passwordConfirmation,
+        timezone: input.timezone,
+        display_currency: input.displayCurrency,
+      },
+    });
+    setUser(res.data);
+  }, []);
 
   const logout = useCallback(async () => {
     await api("/logout", { method: "POST" });

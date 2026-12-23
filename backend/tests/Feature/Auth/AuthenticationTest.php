@@ -159,4 +159,30 @@ class AuthenticationTest extends TestCase
 
         $this->assertGuest('web');
     }
+        public function test_register_accepts_timezone_and_display_currency(): void
+    {
+        $this->spa()->postJson('/api/v1/register', [
+            'name' => 'Ada Obi',
+            'email' => 'ada@example.com',
+            'password' => self::PASSWORD,
+            'password_confirmation' => self::PASSWORD,
+            'timezone' => 'Europe/London',
+            'display_currency' => 'USD',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.timezone', 'Europe/London')
+            ->assertJsonPath('data.display_currency', 'USD');
+    }
+
+    public function test_register_rejects_invalid_timezone_or_currency(): void
+    {
+        $this->spa()->postJson('/api/v1/register', [
+            'name' => 'Ada Obi',
+            'email' => 'ada@example.com',
+            'password' => self::PASSWORD,
+            'password_confirmation' => self::PASSWORD,
+            'timezone' => 'Not/AZone',
+            'display_currency' => 'naira',
+        ])->assertUnprocessable()->assertJsonValidationErrors(['timezone', 'display_currency']);
+    }
 }
