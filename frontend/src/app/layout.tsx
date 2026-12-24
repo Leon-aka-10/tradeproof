@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
@@ -10,6 +10,10 @@ export const metadata: Metadata = {
   title: "TradeProof - Record, reconcile and prove your crypto transactions",
   description:
     "A private, evidence-aware record of your crypto activity: transactions, fees, payments and reports.",
+};
+
+export const viewport: Viewport = {
+  colorScheme: "only light",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -3,18 +3,26 @@ import {
   ArrowRight,
   Check,
   Download,
-  KeyRound,
   Lock,
   Paperclip,
+  Play,
   Receipt,
   Scale,
   ShieldCheck,
   TrendingUp,
+  Zap,
   type LucideIcon,
 } from "lucide-react";
-import { Logo } from "@/components/Logo";
+import { HeroArt } from "@/components/landing/HeroArt";
 import { LandingNav } from "@/components/landing/LandingNav";
+import { Logo } from "@/components/Logo";
 import { btnOnDark, btnPrimary, btnSecondary } from "@/lib/styles";
+
+const TRUST: { icon: LucideIcon; line1: string; line2: string }[] = [
+  { icon: ShieldCheck, line1: "Private", line2: "by default" },
+  { icon: Zap, line1: "Fast manual", line2: "entry" },
+  { icon: Lock, line1: "Your data,", line2: "your control" },
+];
 
 const FEATURES: { icon: LucideIcon; title: string; body: string }[] = [
   {
@@ -78,99 +86,51 @@ const FAQ = [
   },
 ];
 
-function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
-  return (
-    <div className="flex items-center justify-between">
-      <dt className="text-muted">{label}</dt>
-      <dd className={strong ? "font-semibold text-ink" : "font-medium text-ink"}>{value}</dd>
-    </div>
-  );
-}
-
-function ReconciliationPreview() {
-  return (
-    <div className="relative mx-auto w-full max-w-md">
-      <div className="absolute -inset-6 -z-10 rounded-[2rem] bg-brand-gradient opacity-10 blur-2xl" aria-hidden="true" />
-      <div className="rounded-2xl border border-line bg-white p-5 shadow-float">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-muted">P2P sale</p>
-            <p className="text-xl font-semibold">250 USDT</p>
-          </div>
-          <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-success">
-            Confirmed by you
-          </span>
-        </div>
-        <dl className="mt-5 space-y-3 text-sm">
-          <Row label="Expected payment" value="₦250,000.00" />
-          <Row label="Reported received" value="₦250,000.00" />
-          <Row label="Variance" value="₦0.00" strong />
-        </dl>
-        <div className="mt-5 flex items-center gap-2 rounded-xl bg-brand-50 px-3 py-2 text-xs font-medium text-brand-600">
-          <Paperclip className="h-4 w-4" aria-hidden="true" />
-          1 evidence file attached, uploaded by you
-        </div>
-        <p className="mt-3 text-[11px] leading-snug text-muted">
-          A zero variance is a numerical match. It is not proof that a bank transfer settled.
-        </p>
-      </div>
-      <span className="absolute -right-3 -top-4 rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-medium shadow-card">
-        Network fee: 1 USDT
-      </span>
-      <span className="absolute -bottom-4 -left-3 rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-medium shadow-card">
-        Variance calculated by TradeProof
-      </span>
-      <p className="mt-8 text-center text-xs text-muted">Illustrative example</p>
-    </div>
-  );
-}
-
 export default function WelcomePage() {
   return (
     <div className="text-ink">
       <LandingNav />
 
-      <section className="hero-bg">
-        <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 py-16 lg:grid-cols-[1.1fr_1fr] lg:py-24">
+      <section className="hero-bg relative overflow-hidden">
+        <div className="mx-auto grid max-w-6xl items-center gap-8 px-5 py-12 lg:grid-cols-2 lg:py-16">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-brand-100 bg-white px-3 py-1 text-xs font-medium text-brand-600">
-              Built for Nigerian crypto traders
-            </span>
-            <h1 className="mt-5 text-5xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
-              Welcome to <span className="text-brand-gradient">TradeProof</span>
+            <h1 className="text-5xl font-extrabold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
+              <span className="block text-navy">Welcome to</span>
+              <span className="text-brand-gradient block">TradeProof</span>
             </h1>
-            <p className="mt-5 text-2xl font-semibold leading-snug tracking-tight">
+            <p className="mt-6 max-w-md text-2xl font-bold leading-snug tracking-tight text-navy">
               Record, reconcile and prove your crypto transactions.
             </p>
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-muted">
-              A private place to keep a clear history of your crypto activity: log trades and fees,
-              attach your evidence, reconcile what you were paid, and export reports you can stand behind.
+            <p className="mt-4 max-w-md text-base leading-relaxed text-navy/70">
+              A private, easy-to-use place to track your trades, attach your evidence and generate
+              clear, exportable reports.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/register" className={btnPrimary}>
                 Get started <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
-              <a href="#features" className={btnSecondary}>Learn more</a>
+              <a href="#features" className={btnSecondary}>
+                <Play className="h-4 w-4" aria-hidden="true" /> Learn more
+              </a>
             </div>
-            <ul className="mt-10 grid gap-5 sm:grid-cols-3">
-              {[
-                { icon: Lock, title: "Private by default", body: "Your records are visible only to you." },
-                { icon: KeyRound, title: "You stay in control", body: "We never hold funds or execute trades." },
-                { icon: Paperclip, title: "Evidence-aware", body: "Files are your evidence, not bank proof." },
-              ].map(({ icon: Icon, title, body }) => (
-                <li key={title} className="flex gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand">
-                    <Icon className="h-4 w-4" aria-hidden="true" />
+            <ul className="mt-10 flex flex-wrap gap-x-8 gap-y-4">
+              {TRUST.map(({ icon: Icon, line1, line2 }) => (
+                <li key={line1} className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/80 text-brand shadow-card">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
                   </span>
-                  <span className="text-sm">
-                    <span className="block font-semibold">{title}</span>
-                    <span className="text-muted">{body}</span>
+                  <span className="text-sm font-semibold leading-tight text-navy">
+                    {line1}
+                    <br />
+                    {line2}
                   </span>
                 </li>
               ))}
             </ul>
           </div>
-          <ReconciliationPreview />
+          <div className="flex justify-center">
+            <HeroArt />
+          </div>
         </div>
       </section>
 
@@ -235,7 +195,20 @@ export default function WelcomePage() {
         </div>
       </section>
 
-      <section id="faq" className="mx-auto max-w-3xl scroll-mt-20 px-5 py-20">
+      <section id="pricing" className="mx-auto max-w-4xl scroll-mt-20 px-5 py-20">
+        <div className="rounded-3xl border border-line bg-white p-10 text-center shadow-card">
+          <h2 className="text-3xl font-semibold tracking-tight">Pricing is being finalised</h2>
+          <p className="mx-auto mt-3 max-w-lg text-muted">
+            We are shaping plans together with our first users. Create an account to be among the first
+            to try TradeProof and help decide what is included.
+          </p>
+          <Link href="/register" className={`${btnPrimary} mt-6`}>
+            Get started <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+      </section>
+
+      <section id="faq" className="mx-auto max-w-3xl scroll-mt-20 px-5 pb-20">
         <h2 className="text-3xl font-semibold tracking-tight">Questions, answered plainly</h2>
         <div className="mt-8 divide-y divide-line rounded-card border border-line bg-white">
           {FAQ.map((f) => (
