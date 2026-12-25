@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\ConfirmPaymentRequest;
+use App\Http\Requests\Api\V1\DisputePaymentRequest;
+use App\Http\Requests\Api\V1\ReconcilePaymentRequest;
+use App\Http\Requests\Api\V1\StorePaymentRequest;
+use App\Http\Requests\Api\V1\UpdatePaymentRequest;
+use App\Http\Resources\PaymentResource;
+use App\Models\FiatPayment;
+use App\Services\PaymentWorkflow;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+
+class PaymentController extends Controller
+{
+    public function __construct(private PaymentWorkflow $workflow) {}
+
+    public function index(Request $request, string $transaction): AnonymousResourceCollection
+    {
+        $tx = $request->user()->cryptoTransactions()->findOrFail($transaction);
+        $this->authorize('view', $tx);
+
+        return PaymentResource::collection($tx->payment()->with('currency')->get());
+    }
+
+    public function store(StorePaymentRequest $request, string $transaction): JsonResponse
+    {
+        $tx = $request->user()->cryptoTransactions()->findOrFail($transaction);
+        $this->authorize('update', $tx);
+
+        $payment = $this->workflow->create(
+            $request->user(), $tx, $request->validated(), $request->boolean('as_draft')
+        );
+
+        return (new PaymentResource($payment))->response()->setStatusCode(201);
+    }
+
+    public function update(UpdatePaymentRequest $request, string $payment): PaymentResource
+    {
+        $model = $this->owned($request, $payment);
+
+        return new PaymentResource($this->workflow->update($request->user(), $model, $request->validated()));
+    }
+
+    public function submit(Request $request, string $payment): PaymentResource
+    {
+        return new PaymentResource($this->workflow->submit($request->user(), $this->owned($request, $payment)));
+    }
+
+    public function reconcile(ReconcilePaymentRequest $request, string $payment): PaymentResource
+    {
+        return new PaymentResource(
+            $this->workflow->reconcile($request->user(), $this->owned($request, $payment), $request->validated())
+        );
+    }
+
+    public function confirm(ConfirmPaymentRequest $request, string $payment): PaymentResource
+    {
+        return new PaymentResource(
+            $this->workflow->confirm($request->user(), $this->owned($request, $payment), $request->validated('note'))
+        );
+    }
+
+    public function dispute(DisputePaymentRequest $request, string $payment): PaymentResource
+    {
+        return new PaymentResource(
+            $this->workflow->dispute($request->user(), $this->owned($request, $payment), $request->validated('reason'))
+        );
+    }
+
+    public function close(Request $request, string $payment): PaymentResource
+    {
+        return new PaymentResource($this->workflow->close($request->user(), $this->owned($request, $payment)));
+    }
+
+    /** Fetching through the owner makes another user's payment a plain 404. */
+    private function owned(Request $request, string $id): FiatPayment
+    {
+        $payment = $request->user()->fiatPayments()->with('currency')->findOrFail($id);
+        $this->authorize('update', $payment);
+
+        return $payment;
+    }
+}

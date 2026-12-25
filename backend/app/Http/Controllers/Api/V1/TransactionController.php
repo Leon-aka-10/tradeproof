@@ -21,7 +21,13 @@ use Illuminate\Validation\ValidationException;
 
 class TransactionController extends Controller
 {
-    private const WITH = ['legs.asset', 'legs.wallet', 'legs.network', 'fees.asset'];
+    private const WITH = [
+        'legs.asset',
+        'legs.wallet',
+        'legs.network',
+        'fees.asset',
+        'payment.currency',
+    ];
 
     public function index(Request $request): AnonymousResourceCollection
     {
@@ -36,35 +42,54 @@ class TransactionController extends Controller
         ]);
 
         $tz = $request->user()->timezone;
+
         $query = $request->user()->cryptoTransactions()
             ->with(self::WITH)
+            ->withCount('evidence')
             ->orderByDesc('occurred_at')
             ->orderByDesc('id');
 
         $status = $filters['status'] ?? 'recorded';
+
         if ($status !== 'all') {
             $query->where('status', $status);
         }
+
         if (! empty($filters['type'])) {
             $query->where('type', $filters['type']);
         }
+
         if (! empty($filters['asset_id'])) {
             $query->whereHas('legs', fn ($q) => $q->where('asset_id', $filters['asset_id']));
         }
+
         if (! empty($filters['from'])) {
-            $query->where('occurred_at', '>=', CarbonImmutable::parse($filters['from'], $tz)->startOfDay()->utc());
+            $query->where(
+                'occurred_at',
+                '>=',
+                CarbonImmutable::parse($filters['from'], $tz)->startOfDay()->utc()
+            );
         }
+
         if (! empty($filters['to'])) {
-            $query->where('occurred_at', '<=', CarbonImmutable::parse($filters['to'], $tz)->endOfDay()->utc());
+            $query->where(
+                'occurred_at',
+                '<=',
+                CarbonImmutable::parse($filters['to'], $tz)->endOfDay()->utc()
+            );
         }
+
         if (! empty($filters['q'])) {
-            $term = '%'.str_replace(['%', '_'], ['\%', '\_'], $filters['q']).'%';
+            $term = '%'.str_replace(['%', '\_'], ['\\%', '\\\_'], $filters['q']).'%';
+
             $query->where(function ($w) use ($term) {
                 $w->where('reference', 'ilike', $term)
                     ->orWhere('platform', 'ilike', $term)
                     ->orWhere('counterparty', 'ilike', $term)
                     ->orWhere('notes', 'ilike', $term)
-                    ->orWhereHas('legs', fn ($l) => $l->where('tx_hash', 'ilike', $term)->orWhere('reference', 'ilike', $term));
+                    ->orWhereHas('legs', fn ($l) => $l
+                        ->where('tx_hash', 'ilike', $term)
+                        ->orWhere('reference', 'ilike', $term));
             });
         }
 
@@ -73,17 +98,25 @@ class TransactionController extends Controller
         );
     }
 
-    public function store(StoreTransactionRequest $request, TransactionRecorder $recorder): JsonResponse
-    {
+    public function store(
+        StoreTransactionRequest $request,
+        TransactionRecorder $recorder
+    ): JsonResponse {
         $key = $request->header('Idempotency-Key');
 
         if ($key !== null && (strlen($key) < 8 || strlen($key) > 100)) {
             throw ValidationException::withMessages([
-                'idempotency_key' => ['The Idempotency-Key header must be 8 to 100 characters.'],
+                'idempotency_key' => [
+                    'The Idempotency-Key header must be 8 to 100 characters.',
+                ],
             ]);
         }
 
-        [$tx, $created] = $recorder->create($request->user(), $request->payload(), $key);
+        [$tx, $created] = $recorder->create(
+            $request->user(),
+            $request->payload(),
+            $key
+        );
 
         return (new TransactionResource($tx))
             ->response()
@@ -99,33 +132,54 @@ class TransactionController extends Controller
         return new TransactionResource($tx);
     }
 
-    public function update(UpdateTransactionRequest $request, string $transaction, TransactionRecorder $recorder): TransactionResource
-    {
+    public function update(
+        UpdateTransactionRequest $request,
+        string $transaction,
+        TransactionRecorder $recorder
+    ): TransactionResource {
         $tx = $this->owned($request, $transaction);
         $this->authorize('update', $tx);
-        abort_if($tx->status === TransactionStatus::Archived, 409, 'Archived records cannot be edited.');
 
-        return new TransactionResource($recorder->update($request->user(), $tx, $request->payload()));
+        abort_if(
+            $tx->status === TransactionStatus::Archived,
+            409,
+            'Archived records cannot be edited.'
+        );
+
+        return new TransactionResource(
+            $recorder->update($request->user(), $tx, $request->payload())
+        );
     }
 
     /** DELETE archives the record; history is never removed. */
-    public function destroy(Request $request, string $transaction, TransactionRecorder $recorder): TransactionResource
-    {
+    public function destroy(
+        Request $request,
+        string $transaction,
+        TransactionRecorder $recorder
+    ): TransactionResource {
         $tx = $this->owned($request, $transaction);
         $this->authorize('delete', $tx);
 
-        return new TransactionResource($recorder->archive($request->user(), $tx));
+        return new TransactionResource(
+            $recorder->archive($request->user(), $tx)
+        );
     }
 
-    public function timeline(Request $request, string $transaction): AnonymousResourceCollection
-    {
+    public function timeline(
+        Request $request,
+        string $transaction
+    ): AnonymousResourceCollection {
         $tx = $this->owned($request, $transaction);
         $this->authorize('view', $tx);
 
         $events = AuditEvent::query()
             ->where('user_id', $request->user()->id)
-            ->where('subject_type', 'crypto_transaction')
-            ->where('subject_id', $tx->id)
+            ->where(function ($q) use ($tx) {
+                $q->where('context_id', $tx->id)
+                    ->orWhere(fn ($w) => $w
+                        ->where('subject_type', 'crypto_transaction')
+                        ->where('subject_id', $tx->id));
+            })
             ->orderBy('created_at')
             ->orderBy('id')
             ->get();
@@ -136,6 +190,10 @@ class TransactionController extends Controller
     /** Fetching through the owner makes another user's record a plain 404. */
     private function owned(Request $request, string $id): CryptoTransaction
     {
-        return $request->user()->cryptoTransactions()->with(self::WITH)->findOrFail($id);
+        return $request->user()
+            ->cryptoTransactions()
+            ->with(self::WITH)
+            ->withCount('evidence')
+            ->findOrFail($id);
     }
 }

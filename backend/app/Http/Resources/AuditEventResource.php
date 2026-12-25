@@ -13,7 +13,10 @@ class AuditEventResource extends JsonResource
         return [
             'id' => $this->id,
             'action' => $this->action,
-            'created_at' => $this->created_at->utc()->toIso8601ZuluString(),
+            'subject_type' => $this->subject_type,
+            'created_at' => $this->created_at
+                ->utc()
+                ->toIso8601ZuluString(),
             'changes' => $this->changes,
         ];
     }

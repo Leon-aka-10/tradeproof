@@ -12,11 +12,20 @@ class AuditEvent extends Model
 
     public const UPDATED_AT = null;
 
-    protected $fillable = ['user_id', 'action', 'subject_type', 'subject_id', 'changes'];
+    protected $fillable = [
+        'user_id',
+        'action',
+        'subject_type',
+        'subject_id',
+        'changes',
+        'context_id',
+    ];
 
     protected function casts(): array
     {
-        return ['changes' => 'array'];
+        return [
+            'changes' => 'array',
+        ];
     }
 
     protected static function booted(): void

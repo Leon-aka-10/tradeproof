@@ -20,16 +20,28 @@ class TransactionResource extends JsonResource
             'counterparty' => $this->counterparty,
             'reference' => $this->reference,
             'notes' => $this->notes,
+
             'legs' => $this->legs->map(fn ($l) => [
                 'id' => $l->id,
                 'direction' => $l->direction->value,
                 'asset' => $this->asset($l->asset),
                 'quantity' => Decimal::trim($l->quantity),
-                'wallet' => $l->wallet ? ['id' => $l->wallet->id, 'label' => $l->wallet->label] : null,
-                'network' => $l->network ? ['id' => $l->network->id, 'name' => $l->network->name] : null,
+                'wallet' => $l->wallet
+                    ? [
+                        'id' => $l->wallet->id,
+                        'label' => $l->wallet->label,
+                    ]
+                    : null,
+                'network' => $l->network
+                    ? [
+                        'id' => $l->network->id,
+                        'name' => $l->network->name,
+                    ]
+                    : null,
                 'tx_hash' => $l->tx_hash,
                 'reference' => $l->reference,
             ])->values(),
+
             'fees' => $this->fees->map(fn ($f) => [
                 'id' => $f->id,
                 'asset' => $this->asset($f->asset),
@@ -37,6 +49,13 @@ class TransactionResource extends JsonResource
                 'category' => $f->category->value,
                 'reference' => $f->reference,
             ])->values(),
+
+            'evidence_count' => (int) ($this->evidence_count ?? 0),
+
+            'payment' => $this->payment
+                ? (new PaymentResource($this->payment))->resolve($request)
+                : null,
+
             'created_at' => $this->created_at?->utc()->toIso8601ZuluString(),
             'updated_at' => $this->updated_at?->utc()->toIso8601ZuluString(),
         ];

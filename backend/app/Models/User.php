@@ -11,7 +11,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'timezone', 'display_currency'])]
+#[Fillable([
+    'name',
+    'email',
+    'password',
+    'timezone',
+    'display_currency',
+])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -45,5 +51,21 @@ class User extends Authenticatable
     public function cryptoTransactions(): HasMany
     {
         return $this->hasMany(CryptoTransaction::class);
+    }
+
+    /**
+     * Get the fiat payments belonging to the user.
+     */
+    public function fiatPayments(): HasMany
+    {
+        return $this->hasMany(FiatPayment::class);
+    }
+
+    /**
+     * Get the evidence files belonging to the user.
+     */
+    public function evidenceFiles(): HasMany
+    {
+        return $this->hasMany(EvidenceFile::class);
     }
 }
