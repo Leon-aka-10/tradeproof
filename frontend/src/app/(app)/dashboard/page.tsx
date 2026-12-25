@@ -1,12 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import {
-  ArrowDownLeft,
-  ArrowLeftRight,
-  ArrowUpRight,
   Banknote,
   Clock,
   Paperclip,
+  Plus,
   Receipt,
   ShieldCheck,
   TrendingUp,
@@ -14,8 +13,13 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { AreaChart, Sparkline } from "@/components/charts";
+import { TransactionRow } from "@/components/transactions/TransactionRow";
 import { useAuth } from "@/lib/auth";
 import { demo } from "@/lib/demo-data";
+import { relativeTime } from "@/lib/format";
+import { btnPrimary } from "@/lib/styles";
+import type { DashboardSummary } from "@/lib/types";
+import { useApi } from "@/lib/useApi";
 
 const DEMO = process.env.NEXT_PUBLIC_UI_DEMO === "true";
 
@@ -72,7 +76,7 @@ function StatCard({
 
         <div className="min-w-0">
           <p className="text-sm text-muted">{label}</p>
-          <p className="truncate text-2xl font-semibold tracking-tight">
+          <p className="truncate text-2xl font-semibold tracking-tight text-navy">
             {value}
           </p>
         </div>
@@ -99,7 +103,7 @@ function Panel({
   return (
     <section className="rounded-card border border-line bg-white p-5 shadow-card">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="font-semibold">{title}</h2>
+        <h2 className="font-semibold text-navy">{title}</h2>
         {action}
       </div>
 
@@ -112,10 +116,12 @@ function Empty({
   icon: Icon,
   title,
   body,
+  action,
 }: {
   icon: LucideIcon;
   title: string;
   body: string;
+  action?: ReactNode;
 }) {
   return (
     <div className="flex min-h-48 flex-col items-center justify-center rounded-xl border border-dashed border-line bg-canvas/60 px-6 py-8 text-center">
@@ -128,43 +134,35 @@ function Empty({
       <p className="mt-1 max-w-xs text-xs leading-relaxed text-muted">
         {body}
       </p>
+
+      {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }
 
-const KIND_ICON = {
-  received: {
-    icon: ArrowDownLeft,
-    tone: "bg-emerald-50 text-success",
-  },
-  sent: {
-    icon: ArrowUpRight,
-    tone: "bg-orange-50 text-warn",
-  },
-  swap: {
-    icon: ArrowLeftRight,
-    tone: "bg-blue-50 text-[#2F6BFF]",
-  },
-} as const;
-
 export default function DashboardPage() {
   const { user } = useAuth();
 
+  const summary = useApi<{ data: DashboardSummary }>(
+    "/dashboard/summary",
+  );
+
   if (!user) return null;
 
-  // Phase 3: amounts will arrive from the API as decimal strings.
-  // Never do money arithmetic in JavaScript; format only.
+  const s = summary.data?.data;
+  const firstName = user.name.split(" ")[0];
+
+  // Historical valuations are not available yet.
+  // Never calculate real financial totals using JavaScript floats.
   const fmt = new Intl.NumberFormat("en-NG", {
     style: "currency",
     currency: user.display_currency,
     maximumFractionDigits: 0,
   });
 
-  const firstName = user.name.split(" ")[0];
-
   return (
     <div className="space-y-6">
-      {/* Dashboard welcome */}
+      {/* Welcome and dashboard actions */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
@@ -178,19 +176,33 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        {/* Sample-data and reporting badges */}
         <div className="flex flex-wrap items-center gap-2">
           {DEMO && (
             <span className="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-600">
-              Sample data
+              Sample volume and chart data
             </span>
           )}
 
           <span className="rounded-full border border-line bg-white px-3 py-1.5 text-xs text-muted">
             Reporting in {user.display_currency} - {user.timezone}
           </span>
+
+          <Link href="/transactions/new" className={btnPrimary}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Add transaction
+          </Link>
         </div>
       </div>
+
+      {/* API error */}
+      {summary.error && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger"
+        >
+          Could not load your dashboard data. {summary.error}
+        </div>
+      )}
 
       {/* Summary cards */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -198,24 +210,25 @@ export default function DashboardPage() {
           tone="blue"
           icon={Receipt}
           label="Recorded transactions"
-          value={DEMO ? String(demo.count) : "0"}
+          value={s ? String(s.transactions_count) : "-"}
           note={
-            DEMO
-              ? `${demo.countDelta} vs previous period`
-              : "Nothing recorded yet"
+            !s
+              ? "Waiting for dashboard data"
+              : s.transactions_count === 0
+                ? "Nothing recorded yet"
+                : "Archived records excluded"
           }
-          spark={DEMO ? demo.sparkCount : undefined}
         />
 
         <StatCard
           tone="green"
           icon={Banknote}
           label="Recorded volume"
-          value={fmt.format(DEMO ? demo.volume : 0)}
+          value={DEMO ? fmt.format(demo.volume) : "-"}
           note={
             DEMO
               ? `${demo.volumeDelta} vs previous period`
-              : "Totals appear with your first record"
+              : "Needs valuation data (coming soon)"
           }
           spark={DEMO ? demo.sparkVolume : undefined}
         />
@@ -228,7 +241,7 @@ export default function DashboardPage() {
           note={
             DEMO
               ? "of records have a file attached"
-              : "Share of records with a file"
+              : "Arrives with evidence uploads"
           }
           spark={DEMO ? demo.sparkEvidence : undefined}
         />
@@ -237,13 +250,24 @@ export default function DashboardPage() {
           tone="amber"
           icon={Clock}
           label="Last activity"
-          value={DEMO ? demo.lastActivity : "None"}
-          note={DEMO ? "Most recent record" : "No activity yet"}
-          spark={DEMO ? demo.sparkActivity : undefined}
+          value={
+            s?.last_activity_at
+              ? relativeTime(s.last_activity_at)
+              : s
+                ? "None"
+                : "-"
+          }
+          note={
+            !s
+              ? "Waiting for dashboard data"
+              : s.last_activity_at
+                ? "Most recent record added"
+                : "No activity yet"
+          }
         />
       </div>
 
-      {/* Transaction overview, recent activity and trust */}
+      {/* Overview, recent transactions and trust */}
       <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-[1.5fr_1fr_0.9fr]">
         <Panel title="Transaction overview">
           {DEMO ? (
@@ -257,72 +281,67 @@ export default function DashboardPage() {
           ) : (
             <Empty
               icon={TrendingUp}
-              title="No activity to chart yet"
-              body="Once you record transactions, your recorded volume by day will appear here."
+              title="Charts need valuation data"
+              body="Volume over time appears once TradeProof can value your records. Your transactions are already being saved."
             />
           )}
         </Panel>
 
-        <Panel title="Recent transactions">
-          {DEMO ? (
+        <Panel
+          title="Recent transactions"
+          action={
+            <Link
+              href="/transactions"
+              className="text-xs font-semibold text-brand hover:underline"
+            >
+              View all →
+            </Link>
+          }
+        >
+          {!s && !summary.error && (
+            <div className="space-y-3" aria-label="Loading transactions">
+              {[0, 1, 2].map((item) => (
+                <div
+                  key={item}
+                  className="h-12 animate-pulse rounded-lg bg-canvas"
+                />
+              ))}
+            </div>
+          )}
+
+          {s && s.recent.length > 0 && (
             <ul className="divide-y divide-line">
-              {demo.recent.map((r) => {
-                const k = KIND_ICON[r.kind];
-
-                return (
-                  <li
-                    key={r.label}
-                    className="flex items-center gap-3 py-3"
-                  >
-                    <span
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${k.tone}`}
-                    >
-                      <k.icon
-                        className="h-5 w-5"
-                        aria-hidden="true"
-                      />
-                    </span>
-
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium">
-                        {r.label}
-                      </p>
-
-                      <p className="text-xs text-muted">
-                        {r.when}
-                      </p>
-                    </div>
-
-                    <p
-                      className={`text-sm font-semibold ${
-                        r.amount < 0
-                          ? "text-danger"
-                          : "text-success"
-                      }`}
-                    >
-                      {r.amount < 0 ? "-" : "+"}
-                      {fmt.format(Math.abs(r.amount))}
-                    </p>
-                  </li>
-                );
-              })}
+              {s.recent.map((tx) => (
+                <TransactionRow
+                  key={tx.id}
+                  tx={tx}
+                  timeZone={user.timezone}
+                />
+              ))}
             </ul>
-          ) : (
+          )}
+
+          {s && s.recent.length === 0 && (
             <Empty
               icon={Receipt}
               title="No transactions yet"
               body="Your most recent records will be listed here, newest first."
+              action={
+                <Link
+                  href="/transactions/new"
+                  className={btnPrimary}
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Add transaction
+                </Link>
+              }
             />
           )}
         </Panel>
 
-        {/* Trust and transparency */}
         <section className="bg-brand-gradient relative overflow-hidden rounded-card p-5 text-white shadow-float lg:col-span-2 xl:col-span-1">
           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15">
-            <ShieldCheck
-              className="h-5 w-5"
-              aria-hidden="true"
-            />
+            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
           </span>
 
           <h2 className="mt-4 text-xl font-semibold">

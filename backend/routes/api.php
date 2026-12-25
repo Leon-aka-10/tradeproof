@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\ReferenceDataController;
 use App\Http\Controllers\Api\V1\TransactionController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\WalletController;
+use App\Http\Controllers\Api\V1\DashboardController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -24,6 +25,8 @@ Route::prefix('v1')->group(function () {
         Route::get('networks', [ReferenceDataController::class, 'networks']);
 
         Route::apiResource('wallets', WalletController::class);
+
+        Route::get('dashboard/summary', DashboardController::class);
 
         Route::get('transactions/{transaction}/timeline', [TransactionController::class, 'timeline']);
         Route::apiResource('transactions', TransactionController::class);

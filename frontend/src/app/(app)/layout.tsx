@@ -7,6 +7,7 @@ import {
   FileText,
   LayoutDashboard,
   LogOut,
+  Wallet,
   Menu,
   Scale,
   Search,
@@ -22,7 +23,8 @@ type NavItem = { href: string; label: string; icon: LucideIcon; soon?: boolean }
 
 const NAV: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/transactions", label: "Transactions", icon: ArrowLeftRight, soon: true },
+  { href: "/transactions", label: "Transactions", icon: ArrowLeftRight },
+  { href: "/wallets", label: "Wallets", icon: Wallet },
   { href: "/reports", label: "Reports", icon: FileText, soon: true },
   { href: "/reconciliation", label: "Reconciliation", icon: Scale, soon: true },
   { href: "/settings", label: "Settings", icon: Settings },
