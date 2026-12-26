@@ -16,10 +16,53 @@ use App\Services\PaymentWorkflow;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Validation\Rule;
 
 class PaymentController extends Controller
 {
     public function __construct(private PaymentWorkflow $workflow) {}
+
+    public function all(Request $request): AnonymousResourceCollection
+    {
+        $filter = $request->validate([
+            'filter' => [
+                'nullable',
+                Rule::in(['outstanding', 'drafts', 'confirmed', 'closed', 'all']),
+            ],
+        ])['filter'] ?? 'outstanding';
+
+        $groups = [
+            'outstanding' => [
+                'awaiting_payment',
+                'payment_evidence_uploaded',
+                'awaiting_user_verification',
+                'disputed',
+            ],
+            'drafts' => ['draft'],
+            'confirmed' => ['confirmed_by_user'],
+            'closed' => ['closed'],
+        ];
+
+        $query = $request->user()->fiatPayments()
+            ->with(['currency', 'transaction.legs.asset'])
+            ->orderByDesc('state_changed_at')
+            ->orderByDesc('id');
+
+        if ($filter !== 'all') {
+            $query->whereIn('state', $groups[$filter]);
+        }
+
+        if ($filter === 'outstanding') {
+            $query->whereHas(
+                'transaction',
+                fn ($q) => $q->where('status', 'recorded')
+            );
+        }
+
+        return PaymentResource::collection(
+            $query->paginate(20)->withQueryString()
+        );
+    }
 
     public function index(
         Request $request,

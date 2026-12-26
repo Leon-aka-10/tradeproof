@@ -144,7 +144,7 @@ export default function DashboardPage() {
   const { user } = useAuth();
 
   const summary = useApi<{ data: DashboardSummary }>(
-    "/dashboard/summary",
+    "/dashboard/summary"
   );
 
   if (!user) return null;
@@ -181,6 +181,17 @@ export default function DashboardPage() {
             <span className="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-600">
               Sample volume and chart data
             </span>
+          )}
+
+          {s && s.outstanding_reconciliations > 0 && (
+            <Link
+              href="/reconciliation"
+              className="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-600 hover:bg-brand-100"
+            >
+              {s.outstanding_reconciliations} reconciliation
+              {s.outstanding_reconciliations === 1 ? "" : "s"} need
+              attention
+            </Link>
           )}
 
           <span className="rounded-full border border-line bg-white px-3 py-1.5 text-xs text-muted">
@@ -237,13 +248,16 @@ export default function DashboardPage() {
           tone="purple"
           icon={Paperclip}
           label="Evidence attached"
-          value={DEMO ? `${demo.evidencePct}%` : "-"}
-          note={
-            DEMO
-              ? "of records have a file attached"
-              : "Arrives with evidence uploads"
+          value={
+            s && s.evidence_attached_percent !== null
+              ? `${s.evidence_attached_percent}%`
+              : "-"
           }
-          spark={DEMO ? demo.sparkEvidence : undefined}
+          note={
+            s && s.transactions_count > 0
+              ? `${s.transactions_with_evidence} of ${s.transactions_count} records have a file`
+              : "Share of records with a file"
+          }
         />
 
         <StatCard

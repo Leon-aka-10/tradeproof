@@ -38,8 +38,11 @@ Route::prefix('v1')->group(function () {
         Route::apiResource('transactions', TransactionController::class);
 
         // Fiat payment routes
+        Route::get('payments', [PaymentController::class, 'all']);
+
         Route::get('transactions/{transaction}/payments', [PaymentController::class, 'index']);
         Route::post('transactions/{transaction}/payments', [PaymentController::class, 'store']);
+
         Route::patch('payments/{payment}', [PaymentController::class, 'update']);
         Route::post('payments/{payment}/submit', [PaymentController::class, 'submit']);
         Route::post('payments/{payment}/reconcile', [PaymentController::class, 'reconcile']);

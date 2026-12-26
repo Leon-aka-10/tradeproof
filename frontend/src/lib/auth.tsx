@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -10,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 
 export type User = {
   id: number;
@@ -57,6 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       method: "POST",
       body: { email, password },
     });
+
     setUser(res.data);
   }, []);
 
@@ -72,11 +72,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         display_currency: input.displayCurrency,
       },
     });
+
     setUser(res.data);
   }, []);
 
   const logout = useCallback(async () => {
-    await api("/logout", { method: "POST" });
+    try {
+      await api("/logout", { method: "POST" });
+    } catch (error) {
+      // An expired or invalid session is already logged out.
+      if (!(error instanceof ApiError) || error.status !== 401) {
+        throw error;
+      }
+    }
+
     setUser(null);
   }, []);
 
@@ -85,11 +94,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user, loading, login, register, logout],
   );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth(): AuthState {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
+
+  if (!ctx) {
+    throw new Error("useAuth must be used inside AuthProvider");
+  }
+
   return ctx;
 }

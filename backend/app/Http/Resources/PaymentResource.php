@@ -21,14 +21,21 @@ class PaymentResource extends JsonResource
             'state_label' => $this->state->label(),
             'actions' => $this->state->actions(),
             'editable' => $this->state->isEditable(),
+
             'currency' => [
                 'id' => $this->currency->id,
                 'symbol' => $this->currency->symbol,
                 'decimals' => $this->currency->decimals,
             ],
+
             'expected_amount' => Decimal::trim($this->expected_amount),
-            'actual_amount' => $this->actual_amount === null ? null : Decimal::trim($this->actual_amount),
-            'variance' => $variance === null ? null : Decimal::trim($variance),
+            'actual_amount' => $this->actual_amount === null
+                ? null
+                : Decimal::trim($this->actual_amount),
+            'variance' => $variance === null
+                ? null
+                : Decimal::trim($variance),
+
             'payment_method' => $this->payment_method,
             'reference' => $this->reference,
             'dispute_reason' => $this->dispute_reason,
@@ -39,6 +46,22 @@ class PaymentResource extends JsonResource
             'state_changed_at' => $iso($this->state_changed_at),
             'created_at' => $iso($this->created_at),
             'updated_at' => $iso($this->updated_at),
+
+            'transaction' => $this->whenLoaded('transaction', fn () => [
+                'id' => $this->transaction->id,
+                'type' => $this->transaction->type->value,
+                'status' => $this->transaction->status->value,
+                'occurred_at' => $this->transaction->occurred_at
+                    ->utc()
+                    ->toIso8601ZuluString(),
+                'platform' => $this->transaction->platform,
+                'legs' => $this->transaction->legs->map(fn ($l) => [
+                    'direction' => $l->direction->value,
+                    'symbol' => $l->asset->symbol,
+                    'quantity' => Decimal::trim($l->quantity),
+                ])->values(),
+            ]),
+
             // Where each fact came from. Nothing here is independently verified.
             'provenance' => [
                 'expected_amount' => 'user_entered',
@@ -47,6 +70,7 @@ class PaymentResource extends JsonResource
                 'evidence' => 'user_uploaded',
                 'state' => 'user_stated',
             ],
+
             'independently_verified' => false,
         ];
     }

@@ -269,4 +269,65 @@ class PaymentApiTest extends TestCase
         $this->spa()->postJson('/api/v1/payments/abc/confirm')->assertUnauthorized();
         $this->spa()->getJson('/api/v1/transactions/abc/payments')->assertUnauthorized();
     }
+
+
+    public function test_reconciliation_list_filters_and_is_private(): void
+    {
+        $user = $this->makeUser();
+        $other = $this->makeUser();
+
+        $open = $this->createPayment(
+            $user,
+            $this->p2p($user)
+        );
+
+        $confirmed = $this->createPayment(
+            $user,
+            $this->p2p($user)
+        );
+
+        $this->act($user, $confirmed, 'reconcile', [
+            'actual_amount' => '375000',
+        ])->assertOk();
+
+        $this->act($user, $confirmed, 'confirm')
+            ->assertOk();
+
+        $closed = $this->createPayment(
+            $user,
+            $this->p2p($user)
+        );
+
+        $this->act($user, $closed, 'close')
+            ->assertOk();
+
+        $this->actingAs($user)->spa()
+            ->getJson('/api/v1/payments')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $open)
+            ->assertJsonPath('data.0.transaction.type', 'p2p_sale')
+            ->assertJsonPath('data.0.transaction.legs.0.symbol', 'USDT');
+
+        $this->actingAs($user)->spa()
+            ->getJson('/api/v1/payments?filter=confirmed')
+            ->assertOk()
+            ->assertJsonCount(1, 'data');
+
+        $this->actingAs($user)->spa()
+            ->getJson('/api/v1/payments?filter=closed')
+            ->assertOk()
+            ->assertJsonCount(1, 'data');
+
+        $this->actingAs($user)->spa()
+            ->getJson('/api/v1/payments?filter=all')
+            ->assertOk()
+            ->assertJsonCount(3, 'data');
+
+        $this->actingAs($other)->spa()
+            ->getJson('/api/v1/payments?filter=all')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+    }
+
 }
